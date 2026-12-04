@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#00695c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Rota forms">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon-192.png">
+  <title>Rota interview forms</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #e0f2f1; --bg2: #b2dfdb;
+      --text: #004d40; --text2: #00796b;
+      --card: #fff; --input: #fff; --border: #c8d6d4; --shadow: rgba(0,0,0,0.1);
+      --chip: #e0f2f1; --chip-on: #00897b; --muted: #6b7f7c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121a19; --bg2: #0b2b27;
+        --text: #b2dfdb; --text2: #80cbc4;
+        --card: #1f2a29; --input: #141c1b; --border: #3b4b49; --shadow: rgba(0,0,0,0.35);
+        --chip: #26403c; --chip-on: #26a69a; --muted: #8fa5a2;
+      }
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, var(--bg) 0%, var(--bg2) 100%) fixed;
+      color: var(--text); min-height: 100vh;
+      padding: calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 90px);
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 20px; margin: 4px 0 2px; }
+    .sub { font-size: 12px; color: var(--text2); font-style: italic; margin-bottom: 12px; }
+    .hidden { display: none !important; }
+    button { font: inherit; cursor: pointer; }
+    .btn { border: none; border-radius: 8px; padding: 11px 14px; font-size: 15px; font-weight: 600; color: #fff; background: #00897b; }
+    .btn.blue { background: #1e88e5; } .btn.orange { background: #fb8c00; } .btn.grey { background: #78909c; } .btn.red { background: #e53935; }
+    .btn.small { padding: 7px 11px; font-size: 13px; }
+    .btn.full { width: 100%; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > .btn { flex: 1 1 140px; }
+    .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px var(--shadow); }
+    .card h2 { font-size: 15px; margin-bottom: 10px; }
+    .tip { font-size: 12px; color: var(--muted); line-height: 1.45; margin-top: 8px; }
+
+    /* participant list */
+    .plist { display: flex; flex-direction: column; gap: 8px; }
+    .pitem { background: var(--card); border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 5px var(--shadow); display: flex; align-items: center; gap: 10px; cursor: pointer; border-left: 5px solid #00897b; }
+    .pitem.dirty { border-left-color: #fb8c00; }
+    .pcode { font-weight: 700; font-size: 16px; min-width: 76px; }
+    .pmain { flex: 1; min-width: 0; }
+    .pname { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pmeta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .empty { text-align: center; padding: 30px 10px; color: var(--muted); }
+
+    /* form */
+    .topbar { position: sticky; top: 0; z-index: 20; background: var(--card); margin: 0 -10px 12px; padding: calc(env(safe-area-inset-top) + 6px) 12px 8px; box-shadow: 0 2px 8px var(--shadow); display: flex; align-items: center; gap: 8px; }
+    .topbar .title { flex: 1; min-width: 0; font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .status.dirty { color: #ef6c00; font-weight: 600; }
+    .idbox { border: 2px solid #00897b; }
+    .mode-seg { display: flex; margin: 0 0 12px; border: 2px solid #00897b; border-radius: 10px; overflow: hidden; }
+    .mode-seg button { flex: 1; padding: 10px 6px; font-size: 15px; border: 0; background: var(--card); color: var(--text); }
+    .mode-seg button.on { background: #00897b; color: #fff; font-weight: 700; }
+    .idro { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 15px; }
+    .idro b { color: var(--text2); font-weight: 600; font-size: 13px; align-self: center; }
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .lbl { display: block; font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 4px; line-height: 1.3; }
+    input[type=text], input[type=number], input[type=date], textarea {
+      width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--border);
+      border-radius: 7px; background: var(--input); color: var(--text); -webkit-appearance: none;
+    }
+    input[type=date] { min-height: 42px; }
+    textarea { resize: none; min-height: 42px; line-height: 1.35; overflow: hidden; }
+    input:focus, textarea:focus { outline: none; border-color: #00897b; box-shadow: 0 0 0 2px rgba(0,137,123,0.2); }
+    .inline { display: flex; gap: 8px; align-items: center; }
+    .inline .unit { font-size: 14px; color: var(--muted); }
+    .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .trio .lbl { font-size: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: 1px solid var(--border); background: var(--chip); color: var(--text); border-radius: 18px; padding: 7px 12px; font-size: 14px; }
+    .chip.on { background: var(--chip-on); border-color: var(--chip-on); color: #fff; font-weight: 600; }
+    .chip.quick { padding: 4px 10px; font-size: 12px; }
+    .other { margin-top: 6px; }
+    details.sec { background: var(--card); border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px var(--shadow); overflow: hidden; }
+    details.sec > summary { list-style: none; padding: 12px 14px; font-weight: 700; font-size: 15px; background: #00897b; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+    details.sec > summary::-webkit-details-marker { display: none; }
+    details.sec > summary::after { content: '▾'; transition: transform 0.2s; }
+    details.sec:not([open]) > summary::after { transform: rotate(-90deg); }
+    details.sec > .body { padding: 14px; }
+    .subhead { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); background: var(--chip); margin: 16px -14px 10px; padding: 6px 14px; }
+    .subhead:first-child { margin-top: -2px; }
+    details.inner { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+    details.inner > summary { list-style: none; padding: 10px 12px; font-weight: 600; font-size: 14px; background: var(--chip); display: flex; gap: 8px; align-items: center; }
+    details.inner > summary::-webkit-details-marker { display: none; }
+    details.inner > summary .s { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    details.inner > summary .s small { font-weight: 400; color: var(--muted); }
+    details.inner > .body { padding: 12px; }
+    .ask { font-size: 12px; font-style: italic; color: var(--muted); line-height: 1.4; margin-bottom: 10px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+    .dot.on { background: #43a047; }
+
+    .bottombar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--card); box-shadow: 0 -2px 10px var(--shadow); padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px); }
+    .bottombar .row { max-width: 760px; margin: 0 auto; }
+    .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 84px); transform: translateX(-50%); background: #263238; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; z-index: 50; max-width: 90vw; text-align: center; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    .help p, .help li { font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
+    .help ol, .help ul { padding-left: 20px; }
+    .help h3 { font-size: 15px; margin: 14px 0 6px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <div id="home">
+    <h1>Rota interview forms</h1>
+    <div class="sub">Food plants of Rota · one file per participant · works offline</div>
+
+    <div class="card">
+      <h2>Interviewer</h2>
+      <input type="text" id="defInterviewer" placeholder="Your name (filled in on every new form)" autocomplete="name">
+    </div>
+
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn full" id="btnNew">＋ New participant</button>
+    </div>
+
+    <div id="plist" class="plist"></div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Files</h2>
+      <div class="row">
+        <button class="btn blue small" id="btnOpen">📂 Open .docx</button>
+        <button class="btn blue small" id="btnSaveAll">💾 Save all as .docx</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn grey small" id="btnBackup">🗄 Backup all (.json)</button>
+        <button class="btn grey small" id="btnRestore">↩︎ Restore backup</button>
+        <button class="btn grey small" id="btnHelp">❓ Help</button>
+      </div>
+      <div class="tip">Everything you type is saved inside the app straight away. <b>💾 Save .docx</b> puts a Word copy in Files: choose “Save to Files” and pick your interview folder. An orange bar means the form changed after the last .docx save.</div>
+    </div>
+    <input type="file" id="docxInput" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple class="hidden">
+    <input type="file" id="jsonInput" accept=".json,application/json" class="hidden">
+  </div>
+
+  <!-- ============ FORM ============ -->
+  <div id="form" class="hidden">
+    <div class="topbar">
+      <button class="btn grey small" id="btnBack">‹ List</button>
+      <div class="title" id="formTitle"></div>
+      <div class="status" id="formStatus"></div>
+      <button class="btn small" id="btnNewTop">＋ New</button>
+    </div>
+    <div class="mode-seg"><button id="modeInt" class="on">📋 Interview form</button><button id="modePlant">🌱 Plant records</button></div>
+    <div id="formBody"></div>
+    <div class="row" style="margin-top:4px">
+      <button class="btn red small" id="btnDelete">🗑 Delete this participant</button>
+    </div>
+  </div>
+
+  <!-- ============ HELP ============ -->
+  <div id="help" class="hidden help">
+    <div class="topbar"><button class="btn grey small" id="btnHelpBack">‹ Back</button><div class="title">How it works</div></div>
+    <div class="card">
+      <h3>Filling in</h3>
+      <ol>
+        <li>Type your name once under <b>Interviewer</b>; every new form gets it.</li>
+        <li><b>＋ New participant</b> (or <b>＋ New</b> at the top of a form) gives a blank form with the next free code (ROT-001, ROT-002 …). You can change the code. If you type a new code in a form that already has answers, the app asks whether to start a new blank form or rename this one.</li>
+        <li>Fill in the sections in any order. Tap a section bar to fold it away. Each answer is saved in the app the moment you type it.</li>
+        <li>Use the switch at the top to go between <b>📋 Interview form</b> and <b>🌱 Plant records</b>. The plant records always belong to the participant you opened; their code, name and interviewer are copied from the interview form. A new participant starts with no plant records.</li><li>Add one <b>plant record</b> per plant the participant talks about.</li>
+      </ol>
+      <h3>Saving the Word file</h3>
+      <ol>
+        <li>Tap <b>💾 Save .docx</b> → <b>Save to Files</b> → open your folder (for example On My iPhone › Rota interviews) → Save.</li>
+        <li>The file is called after the participant code (ROT-001.docx), so the name stays out of the file name.</li>
+        <li>Saving again later: pick the same folder and choose <b>Replace</b>.</li>
+      </ol>
+      <h3>Adding things later</h3>
+      <ul>
+        <li>The easiest way: open the participant from the list in this app, add your text, save the .docx again.</li>
+        <li>If you edited the .docx in Word: tap <b>📂 Open .docx</b> and pick it. The app reads the answers back in. Type inside the answer boxes in Word; text typed outside them is not read back.</li>
+      </ul>
+      <h3>Safety</h3>
+      <ul>
+        <li>Add this page to your Home Screen (Share › Add to Home Screen) so iOS keeps the app's data.</li>
+        <li>Make a <b>🗄 Backup</b> at the end of each day. It holds all participants in one small file and can be restored on any device.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="bottombar hidden" id="bottombar">
+  <div class="row">
+    <button class="btn" id="btnAddPlant">＋ Plant record</button>
+    <button class="btn blue" id="btnSaveDocx">💾 Save .docx</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+// =====================================================================
+// 1. THE FORM  (edit here to change questions; ids are used in the .docx)
+// =====================================================================
+const CODE_PREFIX = 'ROT-';
+
+// interview part: sections 1 and 2
+const INTERVIEW = [
+  { section: '1. Interview' },
+  { id: 'date', label: 'Date', type: 'date' },
+  { id: 'place', label: 'Place of interview', type: 'choice', multi: true,
+    options: ['Home', 'Farm / garden', 'Elder centre', 'Forest walk', 'Other'], other: 'place_other' },
+  { id: 'village', label: 'Village', type: 'choice',
+    options: ['Songsong', 'Sinapalo', 'Other'], other: 'village_other' },
+  { section: '2. Participant background' },
+  { id: 'age', label: 'Age', type: 'number', unit: 'years' },
+  { id: 'gender', label: 'Gender', type: 'choice', options: ['Male', 'Female', 'Other / not said'] },
+  { id: 'chamoru', label: 'Are you CHamoru?', type: 'choice', options: ['Yes', 'No', 'Partly'], other: 'chamoru_other', otherAlways: true },
+  { id: 'born', label: 'Were you born on Rota?', type: 'choice', options: ['Yes', 'No'] },
+  { id: 'community', label: 'In which community were you raised?', type: 'text' },
+  { id: 'role', label: 'Main role', type: 'choice', options: ['Farmer', 'Cooks traditional food', 'Elder', 'Gatherer', 'Other'], other: 'role_other' }
+];
+
+// photo booklet: one row per photo; names in the same order as the booklet
+// "Lost and Forgotten Crops of CNMI" (photo 1 = first plant in the booklet)
+const PHOTO_PLANTS = [
+  { local: 'Baba', sci: 'Cyrtosperma merkusii' },
+  { local: 'Gabgab', sci: 'Tacca leontopetaloides' },
+  { local: 'Dafaoe', sci: 'Boerhavia diffusa' },
+  { local: 'Dafao', sci: 'Curculigo orchioides' },
+  { local: 'Hicamas', sci: 'Pachyrhizus erosus' },
+  { local: 'Fandang', sci: 'Cycas micronesica' },
+  { local: 'Barra, Baston de San Jose, Ti', sci: 'Cordyline fruticosa' },
+  { local: 'Aruru / s\u00e5gu, arrowroot', sci: 'Maranta arundinacea' },
+  { local: 'Pa\u00f1gi, rauwal, raual', sci: 'Pangium edule' },
+  { local: 'Fa\u2019i', sci: 'Oryza sativa' },
+  { local: 'Piga', sci: 'Alocasia macrorrhizos' }
+];
+const PHOTO_COUNT = PHOTO_PLANTS.length;
+const PHOTO_COLS = [
+  { id: 'known', label: 'Known?', w: 720, quick: ['Yes', 'No', 'Not sure'] },
+  { id: 'lname', label: 'Local name', w: 1300 },
+  { id: 'wild', label: 'Wild / planted', w: 850, quick: ['Wild', 'Cultivated', 'Both'] },
+  { id: 'use', label: 'Used for', w: 1500 },
+  { id: 'part', label: 'Part', w: 900 },
+  { id: 'prep', label: 'Preparation', w: 1936 },
+  { id: 'last', label: 'Last eaten', w: 1500 }
+];
+const PHOTO_ASK = 'Ask for each photo: Do you know this plant? What do you call it? Does it grow wild or do people plant it? What do you use it for, and which part? How do you prepare it? When did you last eat it?';
+const PHOTO_NOTE = 'Write down the answers in the participant’s own words; sort them into categories later. Use the notebook if more room is needed (write the photo no. there).';
+
+// plant record: one per plant
+const PLANT = [
+  { id: 'nos', type: 'nos', label: 'Plant no. / photo no.' },
+  { id: 'name_lang', label: 'What do you call this plant? In which language?', type: 'text' },
+  { section: 'General plant knowledge' },
+  { id: 'wild', label: 'Does it grow wild, or do people plant it?', type: 'text', pick: { id: 'wildc', options: ['Wild', 'Cultivated', 'Both'] } },
+  { id: 'use', label: 'What do you use it for?', type: 'text' },
+  { id: 'part', label: 'Which part of the plant do you use?', type: 'text' },
+  { section: 'Harvesting' },
+  { id: 'harvest', label: 'When do you harvest it, and how?', type: 'text' },
+  { id: 'who', label: 'Who usually harvests it?', type: 'text' },
+  { id: 'abundance', label: 'Is there less of it now than before, or is it still common?', type: 'text', pick: { id: 'abundc', options: ['Less than before', 'The same', 'More', 'Don\u2019t know'] } },
+  { section: 'Cultivation and management' },
+  { id: 'care', label: 'How do you plant it or take care of it?', type: 'text', tall: true },
+  { section: 'Edible plants' },
+  { id: 'prepare', label: 'How do you prepare it?', type: 'text' },
+  { id: 'dishes', label: 'Which dishes do you make with it?', type: 'text' },
+  { id: 'detox', label: 'Does it need special preparation to remove bitterness or poison? How do you do that?', type: 'text', tall: true, pick: { id: 'detoxc', options: ['Yes', 'No', 'Don\u2019t know'] } },
+  { id: 'still', label: 'Do people still prepare it this way?', type: 'text', pick: { id: 'stillc', options: ['Still done', 'Only remembered', 'Not known anymore'] } },
+  { id: 'noteat', label: 'Are there parts that should not be eaten?', type: 'text' },
+  { id: 'lastate', label: 'When did you last eat it?', type: 'choice',
+    options: ['Last month', 'Last year', 'A few years ago', 'Long ago', 'Only as a child', 'Only parents / grandparents', 'Never'] },
+  { id: 'scarce', label: 'Do people eat it when food is scarce, for example after a typhoon?', type: 'text', pick: { id: 'scarcec', options: ['Yes', 'No', 'Don\u2019t know'] } },
+  { id: 'taught', label: 'Have you taught your children how to prepare it?', type: 'text', pick: { id: 'taughtc', options: ['Yes', 'No', 'No children'] } },
+  { section: 'Biocultural importance' },
+  { id: 'ritual', label: 'Is this plant used in rituals, festivals or songs?', type: 'text', tall: true },
+  { section: 'Conservation' },
+  { id: 'whynot', label: 'Why do you think people don’t use it anymore?', type: 'text', tall: true },
+  { id: 'specimen', label: 'Notes (interviewer)', type: 'choice', multi: true, options: ['Specimen collected', 'Photo only'], other: 'photonos', otherLabel: 'Photo nos.', otherAlways: true },
+  { id: 'notes', label: 'Other notes', type: 'text', optional: true }
+];
+
+// =====================================================================
+// 2. STORAGE  (IndexedDB, with localStorage as fallback)
+// =====================================================================
+let DB = { participants: [], interviewer: '' };
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('rotaForms', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function dbGet(k) {
+  try { const d = await idb(); return await new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+  catch (e) { try { const v = localStorage.getItem('rota_' + k); return v ? JSON.parse(v) : undefined; } catch (e2) { return undefined; } }
+}
+async function dbSet(k, v) {
+  try { const d = await idb(); await new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+  catch (e) { try { localStorage.setItem('rota_' + k, JSON.stringify(v)); } catch (e2) { toast('⚠️ Could not save on this phone'); } }
+}
+let saveTimer = null;
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }
+async function saveNow() { clearTimeout(saveTimer); await dbSet('db', DB); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+window.addEventListener('pagehide', saveNow);
+
+// =====================================================================
+// 3. SMALL HELPERS
+// =====================================================================
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function nice(iso) { if (!iso) return ''; const d = new Date(iso); return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); }
+function dmy(iso) { if (!iso) return ''; const [y, m, d] = iso.split('-'); return d + ' / ' + m + ' / ' + y; }
+function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms || 2200); }
+function autoGrow(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
+
+function nextCode() {
+  let max = 0;
+  DB.participants.forEach(p => { const m = /(\d+)/.exec(p.code || ''); if (m) max = Math.max(max, +m[1]); });
+  let code;
+  do { max++; code = CODE_PREFIX + String(max).padStart(3, '0'); } while (codeTaken(code));
+  return code;
+}
+function codeTaken(code, except) { const c = (code || '').trim().toUpperCase(); return DB.participants.some(p => p !== except && (p.code || '').trim().toUpperCase() === c); }
+function hasAnswers(p) {
+  if ((p.pname || '').trim() || p.plants.length) return true;
+  if (p.photos.some(photoFilled)) return true;
+  return Object.keys(p.v).some(k => k !== 'date' && (Array.isArray(p.v[k]) ? p.v[k].length : String(p.v[k] || '').trim()));
+}
+function emptyPlant() { return { id: uid(), v: {} }; }
+function newParticipant() {
+  return { id: uid(), code: nextCode(), pname: '', interviewer: DB.interviewer || '',
+    created: new Date().toISOString(), updated: new Date().toISOString(), savedAt: null,
+    v: { date: today() }, photos: Array.from({ length: PHOTO_COUNT }, () => ({})), plants: [] };
+}
+function isDirty(p) { return !p.savedAt || p.updated > p.savedAt; }
+function fileName(p) { return (p.code || 'participant').replace(/[^A-Za-z0-9_.-]+/g, '_') + '.docx'; }
+
+// =====================================================================
+// 4. HOME SCREEN
+// =====================================================================
+function showScreen(name) {
+  ['home', 'form', 'help'].forEach(s => $(s).classList.toggle('hidden', s !== name));
+  $('bottombar').classList.toggle('hidden', name !== 'form');
+  window.scrollTo(0, 0);
+}
+function renderList() {
+  const el = $('plist');
+  const ps = DB.participants.slice().sort((a, b) => (a.code || '').localeCompare(b.code || '', undefined, { numeric: true }));
+  if (!ps.length) { el.innerHTML = '<div class="empty">No participants yet.<br>Tap ＋ New participant to start.</div>'; return; }
+  el.innerHTML = ps.map(p => {
+    const n = p.plants.length;
+    const st = p.savedAt ? (isDirty(p) ? 'changed since .docx save' : '.docx saved ' + nice(p.savedAt)) : 'no .docx saved yet';
+    return '<div class="pitem' + (isDirty(p) ? ' dirty' : '') + '" data-id="' + p.id + '">' +
+      '<div class="pcode">' + esc(p.code || '—') + '</div>' +
+      '<div class="pmain"><div class="pname">' + (esc(p.pname) || '<i style="opacity:.6">no name yet</i>') + '</div>' +
+      '<div class="pmeta">' + (p.v.date ? dmy(p.v.date) + ' · ' : '') + n + ' plant record' + (n === 1 ? '' : 's') + ' · ' + st + '</div></div>' +
+      '<div>›</div></div>';
+  }).join('');
+}
+$('plist').addEventListener('click', e => { const it = e.target.closest('.pitem'); if (it) openForm(it.dataset.id); });
+$('defInterviewer').addEventListener('input', e => { DB.interviewer = e.target.value; saveSoon(); });
+$('btnNew').addEventListener('click', () => {
+  const p = newParticipant(); DB.participants.push(p); saveNow(); openForm(p.id, true);
+});
+$('btnHelp').addEventListener('click', () => showScreen('help'));
+$('btnHelpBack').addEventListener('click', () => { if (CUR) showScreen('form'); else { renderList(); showScreen('home'); } });
+
+// =====================================================================
+// 5. FORM SCREEN
+// =====================================================================
+let CUR = null;   // participant being edited
+
+function touched() {
+  CUR.updated = new Date().toISOString();
+  saveSoon(); updateStatus();
+}
+function updateStatus() {
+  if (!CUR) return;
+  $('formTitle').textContent = (CUR.code || '—') + (CUR.pname ? ' · ' + CUR.pname : '');
+  const s = $('formStatus');
+  if (isDirty(CUR)) { s.textContent = '● not in .docx yet'; s.className = 'status dirty'; }
+  else { s.textContent = '✓ .docx saved'; s.className = 'status'; }
+}
+
+// one field -> html.  key = where the value lives (path string)
+function fieldHtml(f, store, key) {
+  const val = store[f.id];
+  const k = key + '|' + f.id;
+  if (f.type === 'date') return '<div class="field"><label class="lbl">' + esc(f.label) + '</label><input type="date" data-k="' + k + '" value="' + esc(val || '') + '"></div>';
+  if (f.type === 'number') return '<div class="field"><label class="lbl">' + esc(f.label) + '</label><div class="inline"><input type="number" inputmode="numeric" style="max-width:120px" data-k="' + k + '" value="' + esc(val || '') + '"><span class="unit">' + esc(f.unit || '') + '</span></div></div>';
+  if (f.type === 'text') {
+    let chips = '';
+    if (f.pick) {
+      const sel = Array.isArray(store[f.pick.id]) ? store[f.pick.id] : [];
+      chips = '<div class="chips" style="margin-bottom:6px" data-choice="' + key + '|' + f.pick.id + '" data-multi="0">' +
+        f.pick.options.map(o => '<button type="button" class="chip' + (sel.includes(o) ? ' on' : '') + '" data-o="' + esc(o) + '">' + esc(o) + '</button>').join('') + '</div>';
+    }
+    return '<div class="field"><label class="lbl">' + esc(f.label) + '</label>' + chips + '<textarea rows="1" data-k="' + k + '"' + (f.pick ? ' placeholder="In their own words"' : '') + '>' + esc(val || '') + '</textarea></div>';
+  }
+  if (f.type === 'nos') return '<div class="field"><div class="trio">' +
+    ['plantno|Plant no.', 'bookletno|Photo booklet no.', 'collno|Collection no.'].map(x => { const [id, l] = x.split('|');
+      return '<div><label class="lbl">' + l + '</label><input type="text" data-k="' + key + '|' + id + '" value="' + esc(store[id] || '') + '"></div>'; }).join('') + '</div></div>';
+  if (f.type === 'choice') {
+    const sel = Array.isArray(val) ? val : [];
+    let h = '<div class="field"><label class="lbl">' + esc(f.label) + '</label><div class="chips" data-choice="' + k + '" data-multi="' + (f.multi ? 1 : 0) + '">';
+    h += f.options.map(o => '<button type="button" class="chip' + (sel.includes(o) ? ' on' : '') + '" data-o="' + esc(o) + '">' + esc(o) + '</button>').join('');
+    h += '</div>';
+    if (f.other) {
+      const show = f.otherAlways || sel.includes('Other');
+      h += '<div class="other' + (show ? '' : ' hidden') + '" data-otherfor="' + k + '">' + (f.otherAlways ? '<label class="lbl" style="font-weight:500">' + esc(f.otherLabel || 'Other') + '</label>' : '') + '<input type="text" placeholder="' + esc(f.otherLabel || 'Other') + ':" data-k="' + key + '|' + f.other + '" value="' + esc(store[f.other] || '') + '"></div>';
+    }
+    return h + '</div>';
+  }
+  return '';
+}
+function fieldsHtml(list, store, key) {
+  return list.map(f => f.section ? '<div class="subhead">' + esc(f.section) + '</div>' : fieldHtml(f, store, key)).join('');
+}
+
+function plantSummary(pl, i) {
+  const v = pl.v; const nm = (v.name_lang || '').split('\n')[0];
+  const no = v.plantno ? 'no. ' + v.plantno : '';
+  return '<span class="s">Plant record ' + (i + 1) + ' <small>' + esc([no, nm].filter(Boolean).join(' · ').slice(0, 60)) + '</small></span>';
+}
+function photoFilled(ph) { return PHOTO_COLS.some(c => (ph[c.id] || '').trim()); }
+
+let VIEW = 'int';   // 'int' = interview form, 'plant' = plant records of the same participant
+function setView(v, openPlant) {
+  VIEW = v;
+  $('modeInt').classList.toggle('on', v === 'int'); $('modePlant').classList.toggle('on', v === 'plant');
+  renderForm(openPlant); window.scrollTo(0, 0);
+}
+$('modeInt').addEventListener('click', () => setView('int'));
+$('modePlant').addEventListener('click', () => setView('plant'));
+
+function renderForm(openPlant) {
+  const p = CUR;
+  let h = '';
+  $('modePlant').textContent = '🌱 Plant records (' + p.plants.length + ')';
+  if (VIEW === 'int') {
+    // ---- top block: interviewer, participant name, code
+    h += '<div class="card idbox">' +
+      '<div class="field"><label class="lbl">Interviewer</label><input type="text" data-k="top|interviewer" value="' + esc(p.interviewer) + '"></div>' +
+      '<div class="field"><label class="lbl">Participant name</label><input type="text" data-k="top|pname" value="' + esc(p.pname) + '" autocomplete="off"></div>' +
+      '<div class="field"><label class="lbl">Participant code</label><input type="text" data-k="top|code" value="' + esc(p.code) + '" autocapitalize="characters" autocomplete="off"></div></div>';
+
+    // ---- sections 1 + 2
+    h += '<details class="sec" open><summary>1–2. Interview and background</summary><div class="body">' + fieldsHtml(INTERVIEW, p.v, 'v') + '</div></details>';
+
+    // ---- section 3 photos
+    h += '<details class="sec" open><summary>3. Photo booklet (photos 1–' + PHOTO_COUNT + ')</summary><div class="body"><div class="ask">' + esc(PHOTO_ASK) + '</div>';
+    p.photos.forEach((ph, i) => {
+      h += '<details class="inner" data-photo="' + i + '"><summary><span class="dot' + (photoFilled(ph) ? ' on' : '') + '"></span><span class="s">Photo ' + (i + 1) + ' \u00b7 ' + esc(PHOTO_PLANTS[i].local) + ' <small><i>' + esc(PHOTO_PLANTS[i].sci) + '</i></small></span></summary><div class="body">';
+      PHOTO_COLS.forEach(c => {
+        h += '<div class="field"><label class="lbl">' + esc(c.label) + '</label>';
+        if (c.quick) h += '<div class="chips" style="margin-bottom:6px">' + c.quick.map(q => '<button type="button" class="chip quick" data-quick="ph' + i + '|' + c.id + '" data-o="' + q + '">' + q + '</button>').join('') + '</div>';
+        h += '<textarea rows="1" data-k="ph' + i + '|' + c.id + '">' + esc(ph[c.id] || '') + '</textarea></div>';
+      });
+      h += '</div></details>';
+    });
+    h += '<div class="tip">' + esc(PHOTO_NOTE) + '</div></div></details>';
+
+    // ---- extra notes
+    h += '<details class="sec"' + ((p.v.extra || '').trim() ? ' open' : '') + '><summary>Extra notes (optional)</summary><div class="body">' +
+      fieldHtml({ id: 'extra', label: 'Anything else from this interview (only printed in the .docx when filled in)', type: 'text' }, p.v, 'v') + '</div></details>';
+  } else {
+    // ---- copied from the interview form (read only), so you always see whose records these are
+    h += '<div class="card idbox"><div class="idro">' +
+      '<b>Participant code</b><span>' + (esc(p.code) || '—') + '</span>' +
+      '<b>Participant name</b><span>' + (esc(p.pname) || '<i style="opacity:.6">not filled in</i>') + '</span>' +
+      '<b>Interviewer</b><span>' + (esc(p.interviewer) || '—') + '</span></div>' +
+      '<div class="tip">Copied from the interview form. Change these on 📋 Interview form.</div></div>';
+
+    // ---- section 4 plants
+    h += '<details class="sec" open><summary>4. Plant records (' + p.plants.length + ')</summary><div class="body" id="plantsBody">';
+    if (!p.plants.length) h += '<div class="tip" style="margin-top:0">No plant records yet for ' + esc(p.code || 'this participant') + '. Tap ＋ Plant record at the bottom.</div>';
+    p.plants.forEach((pl, i) => {
+      h += '<details class="inner" data-plant="' + i + '"' + (openPlant === i ? ' open' : '') + '><summary>' + plantSummary(pl, i) + '</summary><div class="body">' +
+        fieldsHtml(PLANT, pl.v, 'pl' + i) +
+        '<div class="row" style="margin-top:10px"><button type="button" class="btn red small" data-delplant="' + i + '">Remove plant record ' + (i + 1) + '</button></div></div></details>';
+    });
+    h += '</div></details>';
+  }
+
+  $('formBody').innerHTML = h;
+  $('formBody').querySelectorAll('textarea').forEach(autoGrow);
+  updateStatus();
+}
+
+// text boxes inside a folded card have no height yet: size them when the card opens
+$('formBody').addEventListener('toggle', e => { if (e.target.open) e.target.querySelectorAll('textarea').forEach(autoGrow); }, true);
+
+// where a data-k key points to
+function storeFor(key) {
+  if (key === 'top') return CUR;
+  if (key === 'v') return CUR.v;
+  if (key.startsWith('ph')) return CUR.photos[+key.slice(2)];
+  if (key.startsWith('pl')) return CUR.plants[+key.slice(2)].v;
+  return null;
+}
+$('formBody').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  const [key, id] = k.split('|'); const st = storeFor(key); if (!st) return;
+  st[id] = e.target.value;
+  if (e.target.tagName === 'TEXTAREA') autoGrow(e.target);
+  if (key.startsWith('pl')) { const d = e.target.closest('details.inner'); if (d) d.querySelector('summary').innerHTML = plantSummary(CUR.plants[+key.slice(2)], +key.slice(2)); }
+  if (key.startsWith('ph')) { const d = e.target.closest('details.inner'); const ph = st; d.querySelector('.dot').classList.toggle('on', photoFilled(ph)); }
+  touched();
+});
+// remember the code when you start typing in the code box
+let codeAtFocus = null;
+$('formBody').addEventListener('focusin', e => { if (e.target.dataset.k === 'top|code') codeAtFocus = CUR.code; });
+// when you leave the code box with a different code
+$('formBody').addEventListener('change', e => {
+  if (e.target.dataset.k !== 'top|code' || codeAtFocus === null) return;
+  const oldCode = codeAtFocus, newCode = e.target.value.trim(); codeAtFocus = null;
+  if (!newCode || newCode.toUpperCase() === (oldCode || '').trim().toUpperCase()) return;
+  const other = DB.participants.find(p => p !== CUR && (p.code || '').trim().toUpperCase() === newCode.toUpperCase());
+  const restore = () => { CUR.code = oldCode; e.target.value = oldCode; updateStatus(); saveSoon(); };
+  if (other) {
+    restore();
+    if (confirm(newCode + ' already exists (' + (other.pname || 'no name') + ').\n\nOK = open ' + newCode + '\nCancel = stay in ' + oldCode)) openForm(other.id);
+    return;
+  }
+  if (!hasAnswers({ ...CUR, pname: CUR.pname, v: CUR.v })) return;   // empty form: just take the new code
+  if (confirm('Start a NEW blank form for ' + newCode + '?\n\nOK = new blank form (' + oldCode + ' stays as it is, with its answers and plant records)\nCancel = rename ' + oldCode + ' to ' + newCode)) {
+    restore();
+    const np = newParticipant(); np.code = newCode; DB.participants.push(np); saveNow(); openForm(np.id, true);
+    toast('New form ' + newCode + ' started');
+  } else { CUR.code = newCode; touched(); }
+});
+$('btnNewTop').addEventListener('click', async () => {
+  await saveNow();
+  const np = newParticipant(); DB.participants.push(np); await saveNow(); openForm(np.id, true);
+  toast('New form ' + np.code + ' started');
+});
+$('formBody').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (chip && chip.dataset.quick) {          // quick-fill buttons in the photo booklet
+    const ta = $('formBody').querySelector('textarea[data-k="' + chip.dataset.quick + '"]');
+    const cur = ta.value.trim(), w = chip.dataset.o;
+    if (cur.split(/\s*,\s*/).some(x => x.toLowerCase() === w.toLowerCase())) return;
+    ta.value = cur ? cur + ', ' + w : w;
+    ta.dispatchEvent(new Event('input', { bubbles: true })); return;
+  }
+  if (chip) {
+    const box = chip.parentElement; const [key, id] = box.dataset.choice.split('|'); const st = storeFor(key);
+    let sel = Array.isArray(st[id]) ? st[id].slice() : []; const o = chip.dataset.o;
+    if (sel.includes(o)) sel = sel.filter(x => x !== o);
+    else sel = box.dataset.multi === '1' ? sel.concat(o) : [o];
+    st[id] = sel;
+    box.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', sel.includes(c.dataset.o)));
+    const oth = $('formBody').querySelector('[data-otherfor="' + box.dataset.choice + '"]');
+    if (oth) { const f = findField(key, id); if (f && !f.otherAlways) oth.classList.toggle('hidden', !sel.includes('Other')); }
+    touched(); return;
+  }
+  const del = e.target.closest('[data-delplant]');
+  if (del) {
+    const i = +del.dataset.delplant;
+    if (!confirm('Remove plant record ' + (i + 1) + '? Its answers will be lost.')) return;
+    CUR.plants.splice(i, 1); touched(); renderForm();
+    document.querySelector('#plantsBody')?.scrollIntoView({ block: 'start' });
+  }
+});
+function findField(key, id) { const list = key === 'v' ? INTERVIEW : key.startsWith('pl') ? PLANT : []; return list.find(f => f.id === id); }
+
+function fixShape(p) {   // older saves and backups: make sure every part is there
+  p.v = p.v || {}; p.plants = p.plants || []; p.photos = p.photos || [];
+  while (p.photos.length < PHOTO_COUNT) p.photos.push({});
+  p.plants.forEach(pl => { pl.v = pl.v || {}; if (!pl.id) pl.id = uid(); });
+  return p;
+}
+function openForm(id, isNew) {
+  CUR = DB.participants.find(p => p.id === id); if (!CUR) return;
+  fixShape(CUR);
+  setView('int'); showScreen('form');
+  if (isNew) setTimeout(() => { const i = $('formBody').querySelector('[data-k="top|pname"]'); if (i) i.focus(); }, 150);
+}
+$('btnBack').addEventListener('click', async () => { await saveNow(); CUR = null; VIEW = 'int'; renderList(); showScreen('home'); });
+$('btnAddPlant').addEventListener('click', () => {
+  CUR.plants.push(emptyPlant()); touched();
+  const i = CUR.plants.length - 1; setView('plant', i);
+  const d = $('formBody').querySelector('details.inner[data-plant="' + i + '"]');
+  if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('btnDelete').addEventListener('click', async () => {
+  if (!confirm('Delete ' + (CUR.code || 'this participant') + (CUR.pname ? ' (' + CUR.pname + ')' : '') + ' from the app? A .docx you already saved in Files stays there.')) return;
+  DB.participants = DB.participants.filter(p => p !== CUR); CUR = null; await saveNow(); renderList(); showScreen('home');
+});
+
+// =====================================================================
+// 6. ZIP (write: stored; read: stored + deflate via DecompressionStream)
+// =====================================================================
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {   // files: [[name, string]]
+  const enc = new TextEncoder(); const parts = []; const central = []; let off = 0;
+  const d = new Date(); const dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF;
+  const dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+  for (const [name, str] of files) {
+    const nb = enc.encode(name), data = enc.encode(str), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dt, true); lh.setUint16(12, dd, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nb, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dt, true); ch.setUint16(14, dd, true); ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, nb.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), nb);
+    off += 30 + nb.length + data.length;
+  }
+  const csize = central.reduce((s, a) => s + a.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, csize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: DOCX_TYPE });
+}
+async function zipRead(buf, wanted) {   // returns string content of one entry
+  const u = new Uint8Array(buf), v = new DataView(buf);
+  let e = u.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a .docx (zip) file');
+  const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true);
+  const dec = new TextDecoder();
+  for (let i = 0; i < n; i++) {
+    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true);
+    const nl = v.getUint16(p + 28, true), el = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const name = dec.decode(u.subarray(p + 46, p + 46 + nl));
+    if (name === wanted) {
+      const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
+      const raw = u.subarray(start, start + csize);
+      if (method === 0) return dec.decode(raw);
+      if (method === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot unpack Word files (update iOS)');
+        const s = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return dec.decode(await new Response(s).arrayBuffer());
+      }
+      throw new Error('unknown zip compression');
+    }
+    p += 46 + nl + el + cl;
+  }
+  throw new Error(wanted + ' not found in file');
+}
+
+// =====================================================================
+// 7. BUILD THE .DOCX  (same layout as the paper forms; answers sit in
+//    Word content controls tagged with the field id, so the app can read
+//    them back after editing in Word)
+// =====================================================================
+const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const W_FULL = 10206, W_L = 3300, W_R = W_FULL - W_L;
+const x = s => esc(String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ''));
+function run(t, o) {
+  o = o || {}; let pr = '';
+  if (o.b) pr += '<w:b/>'; if (o.i) pr += '<w:i/>'; if (o.color) pr += '<w:color w:val="' + o.color + '"/>'; if (o.sz) pr += '<w:sz w:val="' + o.sz + '"/><w:szCs w:val="' + o.sz + '"/>';
+  const lines = String(t).replace(/\r\n?/g, '\n').replace(/[\u2028\u2029]/g, '\n').split('\n');
+  return '<w:r>' + (pr ? '<w:rPr>' + pr + '</w:rPr>' : '') + lines.map((l, i) => (i ? '<w:br/>' : '') + '<w:t xml:space="preserve">' + x(l) + '</w:t>').join('') + '</w:r>';
+}
+function para(runs, o) {
+  o = o || {}; let pr = '';
+  if (o.keep) pr += '<w:keepNext/>'; if (o.pb) pr += '<w:pageBreakBefore/>';
+  if (o.after != null || o.before != null) pr += '<w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after || 0) + '"/>';
+  if (o.jc) pr += '<w:jc w:val="' + o.jc + '"/>';
+  return '<w:p>' + (pr ? '<w:pPr>' + pr + '</w:pPr>' : '') + runs + '</w:p>';
+}
+// answer box for a long answer: one paragraph, line breaks inside it
+function sdtBlock(tag, alias, text) { return para(sdtRun(tag, alias, text, 3)); }
+// inline content control inside a paragraph
+function sdtRun(tag, alias, text, minLen) {
+  let t = String(text || ''); if (!t && minLen) t = minLen > 3 ? '_'.repeat(minLen) : '\u00A0'.repeat(minLen);
+  return '<w:sdt><w:sdtPr><w:alias w:val="' + x(alias) + '"/><w:tag w:val="' + tag + '"/></w:sdtPr><w:sdtContent>' + run(t) + '</w:sdtContent></w:sdt>';
+}
+const BORDERS = '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => '<w:' + s + ' w:val="single" w:sz="4" w:space="0" w:color="A6A6A6"/>').join('') + '</w:tblBorders>';
+function tbl(widths, rows, header) {
+  return '<w:tbl><w:tblPr><w:tblW w:w="' + W_FULL + '" w:type="dxa"/>' + BORDERS + '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
+    '<w:tblGrid>' + widths.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>' + rows.join('') + '</w:tbl>' + para('', { after: 0 });
+}
+function cell(w, content, o) {
+  o = o || {}; let pr = '<w:tcW w:w="' + w + '" w:type="dxa"/>';
+  if (o.span) pr += '<w:gridSpan w:val="' + o.span + '"/>';
+  if (o.fill) pr += '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>';
+  pr += '<w:vAlign w:val="' + (o.v || 'center') + '"/>';
+  return '<w:tc><w:tcPr>' + pr + '</w:tcPr>' + (content || para('')) + '</w:tc>';
+}
+function trow(cells, o) {
+  o = o || {}; let pr = '<w:cantSplit/>';
+  if (o.h) pr += '<w:trHeight w:val="' + o.h + '" w:hRule="atLeast"/>';
+  if (o.header) pr += '<w:tblHeader/>';
+  return '<w:tr><w:trPr>' + pr + '</w:trPr>' + cells.join('') + '</w:tr>';
+}
+// grey section bar like "1. Interview"
+function sectionBar(title, note, pb) {
+  return (pb ? '<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p>' : '') + '<w:tbl><w:tblPr><w:tblW w:w="' + W_FULL + '" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="50" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="50" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="' + W_FULL + '"/></w:tblGrid>' +
+    trow([cell(W_FULL, para(run(title, { b: true, sz: 21 }) + (note ? run('   ' + note, { color: '595959', sz: 18 }) : ''), { keep: true }), { fill: 'D9D9D9' })]) + '</w:tbl>' + para('', { after: 0 });
+}
+function choiceText(f, sel) { return f.options.map(o => (sel.includes(o) ? '☒ ' : '☐ ') + o).join('   '); }
+function answerCell(f, store, prefix) {
+  const tag = prefix + f.id, sel = Array.isArray(store[f.id]) ? store[f.id] : [];
+  if (f.type === 'choice') {
+    let inner = sdtRun(tag, f.label, choiceText(f, sel));
+    if (f.other) inner += run(f.options.includes('Other') && !f.otherLabel ? ': ' : '   ' + (f.otherLabel || 'Other') + ': ') + sdtRun(prefix + f.other, (f.otherLabel || 'Other'), store[f.other], 12);
+    return para(inner);
+  }
+  if (f.type === 'date') return para(sdtRun(tag, f.label, store[f.id] ? dmy(store[f.id]) : '_____ / _____ / 20____'));
+  if (f.type === 'number') return para(sdtRun(tag, f.label, store[f.id], 8) + run(' ' + (f.unit || '')));
+  if (f.pick) {
+    const ps = Array.isArray(store[f.pick.id]) ? store[f.pick.id] : [];
+    return para(sdtRun(prefix + f.pick.id, f.label + ' (tick)', choiceText(f.pick, ps)), { after: 40 }) + sdtBlock(tag, f.label, store[f.id]);
+  }
+  return sdtBlock(tag, f.label, store[f.id]);
+}
+function fieldTable(list, store, prefix) {   // one table; sub-headings as grey rows
+  const rows = [];
+  list.forEach(f => {
+    if (f.section) { rows.push(trow([cell(W_FULL, para(run(f.section, { b: true }), { keep: true }), { span: 2, fill: 'F2F2F2' })])); return; }
+    if (f.optional && !(store[f.id] || '').trim()) return;
+    if (f.type === 'static') { rows.push(trow([cell(W_L, para(run(f.label))), cell(W_R, para(run(f.value || '')))], { h: 340 })); return; }
+    if (f.type === 'nos') {
+      const n = (id, l, len) => run(l + ': ') + sdtRun(prefix + id, l, store[id], len);
+      rows.push(trow([cell(W_L, para(run(f.label))), cell(W_R, para(n('plantno', 'Plant no.', 6) + run('     ') + n('bookletno', 'Photo booklet no.', 6) + run('     ') + n('collno', 'Collection no.', 10)))], { h: 340 }));
+      return;
+    }
+    rows.push(trow([cell(W_L, para(run(f.label))), cell(W_R, answerCell(f, store, prefix))], { h: f.tall ? 760 : (f.type === 'text' ? 440 : 340) }));
+  });
+  return tbl([W_L, W_R], rows);
+}
+function buildDocumentXml(p) {
+  let b = '';
+  // title + ids at the top
+  b += para(run('Interview form – food plants of Rota', { b: true, sz: 30 }), { after: 40 });
+  b += para(run('Fieldwork Rota, December 2026, January 2027. One form per participant. Photo booklet answers in section 3; one plant record per plant.', { i: true, color: '595959', sz: 18 }), { after: 120 });
+  b += tbl([W_L, W_R], [
+    trow([cell(W_L, para(run('Participant code', { b: true }))), cell(W_R, para(sdtRun('code', 'Participant code', p.code, 10)))], { h: 360 }),
+    trow([cell(W_L, para(run('Participant name', { b: true }))), cell(W_R, para(sdtRun('pname', 'Participant name', p.pname, 20)))], { h: 360 }),
+    trow([cell(W_L, para(run('Interviewer', { b: true }))), cell(W_R, para(sdtRun('interviewer', 'Interviewer', p.interviewer, 20)))], { h: 360 })
+  ]);
+  // sections 1 + 2
+  const s1 = INTERVIEW.slice(1, INTERVIEW.findIndex(f => f.section === '2. Participant background'));
+  const s2 = INTERVIEW.slice(INTERVIEW.findIndex(f => f.section === '2. Participant background') + 1);
+  b += sectionBar('1. Interview') + fieldTable(s1, p.v, 'v.');
+  b += sectionBar('2. Participant background');
+  b += fieldTable([{ type: 'static', label: 'Name', value: p.pname }].concat(s2), p.v, 'v.');
+  // section 3
+  b += sectionBar('3. Photo booklet', 'show each photo; one row per species (photos 1–' + PHOTO_COUNT + ')');
+  b += para(run(PHOTO_ASK, { i: true, sz: 18 }), { after: 40 }) + para(run(PHOTO_NOTE, { sz: 16, color: '595959' }), { after: 60 });
+  const PW = 1500;
+  const pw = [PW].concat(PHOTO_COLS.map(c => c.w));
+  const head = trow([cell(PW, para(run('Photo no. / plant', { b: true, sz: 16 }), { jc: 'center' }), { fill: 'F2F2F2' })].concat(PHOTO_COLS.map(c => cell(c.w, para(run(c.label, { b: true, sz: 16 }), { jc: 'center' }), { fill: 'F2F2F2' }))), { header: true });
+  const prow = p.photos.map((ph, i) => trow([cell(PW, para(run(String(i + 1), { b: true, sz: 20 })) + para(run(PHOTO_PLANTS[i].local, { sz: 16 })) + para(run(PHOTO_PLANTS[i].sci, { i: true, sz: 16 })), { v: 'top' })].concat(PHOTO_COLS.map(c => cell(c.w, sdtBlock('ph' + (i + 1) + '.' + c.id, 'Photo ' + (i + 1) + ' ' + c.label, ph[c.id]), { v: 'top' }))), { h: 900 }));
+  b += tbl(pw, [head].concat(prow));
+  // extra notes
+  if ((p.v.extra || '').trim()) { b += sectionBar('Extra notes'); b += tbl([W_FULL], [trow([cell(W_FULL, sdtBlock('v.extra', 'Extra notes', p.v.extra), { v: 'top' })], { h: 600 })]); }
+  // section 4: one page per plant
+  p.plants.forEach((pl, i) => {
+    b += sectionBar('4. Plant record ' + (i + 1), 'one page per plant the participant talks about', true);
+    b += fieldTable(PLANT, pl.v, 'p' + (i + 1) + '.');
+  });
+  const sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdH"/><w:footerReference w:type="default" r:id="rIdF"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="737" w:right="850" w:bottom="680" w:left="850" w:header="340" w:footer="340" w:gutter="0"/></w:sectPr>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' + b + sect + '</w:body></w:document>';
+}
+function buildDocx(p) {
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const hdr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ' + NS + '>' +
+    '<w:tbl><w:tblPr><w:tblW w:w="' + W_FULL + '" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4600"/><w:gridCol w:w="5606"/></w:tblGrid>' +
+    '<w:tr><w:tc><w:tcPr><w:tcW w:w="4600" w:type="dxa"/></w:tcPr>' + para(run('Food plants of Rota – interview form', { b: true, sz: 16 })) + '</w:tc>' +
+    '<w:tc><w:tcPr><w:tcW w:w="5606" w:type="dxa"/></w:tcPr>' + para(run('Participant code: ' + (p.code || '______') + '      Interviewer: ' + (p.interviewer || '__________'), { b: true, sz: 16 }), { jc: 'right' }) + '</w:tc></w:tr></w:tbl>' + para('') + '</w:hdr>';
+  const fld = (instr) => '<w:r><w:rPr><w:color w:val="808080"/><w:sz w:val="14"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:color w:val="808080"/><w:sz w:val="14"/></w:rPr><w:instrText xml:space="preserve"> ' + instr + ' </w:instrText></w:r><w:r><w:rPr><w:color w:val="808080"/><w:sz w:val="14"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:color w:val="808080"/><w:sz w:val="14"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:color w:val="808080"/><w:sz w:val="14"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>';
+  const ftr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ' + NS + '>' +
+    para(run('Pacific Peoples Forest – Naturalis / Leiden University – page ', { color: '808080', sz: 14 }) + fld('PAGE') + run(' of ', { color: '808080', sz: 14 }) + fld('NUMPAGES'), { jc: 'center' }) + '</w:ftr>';
+  const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="18"/><w:szCs w:val="18"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault>' +
+    '<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+    '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>';
+  const settings = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>';
+  const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const core = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Interview ' + x(p.code) + '</dc:title><dc:creator>' + x(p.interviewer) + '</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + now + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + now + '</dcterms:modified></cp:coreProperties>';
+  return zipStore([
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdT" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdH" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdF" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'],
+    ['word/document.xml', buildDocumentXml(p)],
+    ['word/styles.xml', styles],
+    ['word/settings.xml', settings],
+    ['word/header1.xml', hdr],
+    ['word/footer1.xml', ftr],
+    ['docProps/core.xml', core]
+  ]);
+}
+
+// =====================================================================
+// 8. READ A .DOCX BACK IN
+// =====================================================================
+const WNS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+function sdtValues(xml) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const out = {};
+  const sdts = doc.getElementsByTagNameNS(WNS, 'sdt');
+  for (const s of Array.from(sdts)) {
+    const pr = s.getElementsByTagNameNS(WNS, 'sdtPr')[0]; if (!pr) continue;
+    const tg = pr.getElementsByTagNameNS(WNS, 'tag')[0]; if (!tg) continue;
+    const tag = tg.getAttributeNS(WNS, 'val') || tg.getAttribute('w:val'); if (!tag) continue;
+    const content = s.getElementsByTagNameNS(WNS, 'sdtContent')[0]; if (!content) continue;
+    const ps = content.getElementsByTagNameNS(WNS, 'p');
+    const textOf = node => { let t = ''; const walk = n => { for (const c of Array.from(n.childNodes)) { if (c.nodeType !== 1) continue; if (c.namespaceURI === WNS && c.localName === 't') t += c.textContent; else if (c.namespaceURI === WNS && (c.localName === 'br' || c.localName === 'cr')) t += '\n'; else if (c.namespaceURI === WNS && c.localName === 'tab') t += '\t'; else if (!(c.namespaceURI === WNS && c.localName === 'sdtPr')) walk(c); } }; walk(node); return t; };
+    let txt = ps.length ? Array.from(ps).map(textOf).join('\n') : textOf(content);
+    txt = txt.replace(/ /g, ' ').replace(/[ \t]+$/gm, '').replace(/^\s+$/, '');
+    txt = txt.replace(/\n+$/, ''); if (/^[_\s]*$/.test(txt)) txt = '';
+    if (!(tag in out) || (!out[tag] && txt)) out[tag] = txt;
+  }
+  return out;
+}
+function parseChoice(f, text) {
+  const parts = String(text).split(/(?=[☐☒☑])/).map(t => t.trim()).filter(Boolean);
+  const ticked = parts.filter(t => /^[☒☑]/.test(t)).map(t => t.slice(1).trim().toLowerCase());
+  const norm = o => o.toLowerCase().replace(/’/g, "'");
+  return f.options.filter(o => ticked.some(t => t.replace(/’/g, "'") === norm(o)));
+}
+function parseDate(t) {
+  const m = /(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})/.exec(t || ''); if (!m) return '';
+  return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+}
+function fill(list, store, vals, prefix) {
+  list.forEach(f => {
+    if (f.section) return;
+    if (f.type === 'nos') { ['plantno', 'bookletno', 'collno'].forEach(id => { if (prefix + id in vals) store[id] = vals[prefix + id].trim(); }); return; }
+    const t = vals[prefix + f.id];
+    if (t != null) {
+      if (f.type === 'choice') store[f.id] = parseChoice(f, f.options.includes('Other / not said') ? t.replace(/([☐☒☑]\s*Other)(?!\s*\/)/, '$1 / not said') : t);
+      else if (f.type === 'date') store[f.id] = parseDate(t);
+      else store[f.id] = f.type === 'number' ? t.trim() : t;
+    }
+    if (f.other && vals[prefix + f.other] != null) store[f.other] = vals[prefix + f.other].trim();
+    if (f.pick && vals[prefix + f.pick.id] != null) store[f.pick.id] = parseChoice(f.pick, vals[prefix + f.pick.id]);
+  });
+}
+function participantFromDocx(vals) {
+  if (!('code' in vals)) throw new Error('this .docx was not made by this app (no answer boxes found)');
+  const p = { id: uid(), code: vals.code.trim(), pname: (vals.pname || '').trim(), interviewer: (vals.interviewer || '').trim(),
+    created: new Date().toISOString(), updated: new Date().toISOString(), savedAt: new Date().toISOString(),
+    v: {}, photos: Array.from({ length: PHOTO_COUNT }, () => ({})), plants: [] };
+  fill(INTERVIEW, p.v, vals, 'v.');
+  if (vals['v.extra'] != null) p.v.extra = vals['v.extra'];
+  for (let i = 0; i < PHOTO_COUNT; i++) PHOTO_COLS.forEach(c => { const t = vals['ph' + (i + 1) + '.' + c.id]; if (t != null) p.photos[i][c.id] = t; });
+  const nums = new Set(); Object.keys(vals).forEach(k => { const m = /^p(\d+)\./.exec(k); if (m) nums.add(+m[1]); });
+  Array.from(nums).sort((a, b) => a - b).forEach(n => { const pl = emptyPlant(); fill(PLANT, pl.v, vals, 'p' + n + '.'); p.plants.push(pl); });
+  return p;
+}
+async function importDocx(file) {
+  const xml = await zipRead(await file.arrayBuffer(), 'word/document.xml');
+  const p = participantFromDocx(sdtValues(xml));
+  const old = DB.participants.find(q => (q.code || '').toUpperCase() === p.code.toUpperCase());
+  if (old) {
+    if (!confirm(p.code + ' is already in the app.\n\nOK = replace the app version with the answers from ' + file.name + '\nCancel = keep the app version')) return null;
+    p.id = old.id; p.created = old.created;
+    DB.participants[DB.participants.indexOf(old)] = p;
+  } else DB.participants.push(p);
+  return p;
+}
+$('btnOpen').addEventListener('click', () => $('docxInput').click());
+$('docxInput').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []); e.target.value = '';
+  let ok = 0, last = null;
+  for (const f of files) {
+    try { const p = await importDocx(f); if (p) { ok++; last = p; } }
+    catch (err) { alert('Could not read ' + f.name + ':\n' + err.message); }
+  }
+  await saveNow(); renderList();
+  if (ok === 1 && files.length === 1) { toast('Opened ' + last.code); openForm(last.id); }
+  else if (ok) toast(ok + ' file' + (ok > 1 ? 's' : '') + ' read in');
+});
+
+// =====================================================================
+// 9. SAVING TO FILES  (share sheet on the phone, download elsewhere)
+// =====================================================================
+const IS_MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function shareFiles(list) {   // list: [{blob, name}]
+  if (IS_MOBILE && navigator.canShare) {
+    try {
+      const files = list.map(o => new File([o.blob], o.name, { type: o.blob.type }));
+      if (navigator.canShare({ files })) { await navigator.share({ files }); return true; }
+    } catch (e) { if (e && e.name === 'AbortError') return false; if (e && e.name !== 'NotAllowedError') console.warn(e); }
+  }
+  for (const o of list) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(o.blob); a.download = o.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  return true;
+}
+$('btnSaveDocx').addEventListener('click', async () => {
+  if (!CUR) return;
+  if (!(CUR.code || '').trim()) { alert('Fill in a participant code first.'); return; }
+  const blob = buildDocx(CUR);                    // built synchronously, so iOS still sees the tap
+  const ok = await shareFiles([{ blob, name: fileName(CUR) }]);
+  if (ok) { CUR.savedAt = new Date().toISOString(); await saveNow(); updateStatus(); toast('✅ ' + fileName(CUR) + ' ready'); }
+});
+$('btnSaveAll').addEventListener('click', async () => {
+  const ps = DB.participants.filter(p => (p.code || '').trim());
+  if (!ps.length) { alert('No participants yet.'); return; }
+  const list = ps.map(p => ({ blob: buildDocx(p), name: fileName(p) }));
+  const ok = await shareFiles(list);
+  if (ok) { const t = new Date().toISOString(); ps.forEach(p => p.savedAt = t); await saveNow(); renderList(); toast('✅ ' + list.length + ' files ready'); }
+});
+$('btnBackup').addEventListener('click', async () => {
+  const blob = new Blob([JSON.stringify({ app: 'rota-forms', version: 1, saved: new Date().toISOString(), db: DB }, null, 1)], { type: 'application/json' });
+  await shareFiles([{ blob, name: 'Rota_interviews_backup_' + today() + '.json' }]);
+});
+$('btnRestore').addEventListener('click', () => $('jsonInput').click());
+$('jsonInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); const ps = (j.db && j.db.participants) || [];
+    if (!ps.length) throw new Error('no participants in this backup');
+    let add = 0, upd = 0;
+    ps.forEach(p => {
+      fixShape(p);
+      const old = DB.participants.find(q => q.id === p.id);
+      if (!old) { DB.participants.push(p); add++; }
+      else if (p.updated > old.updated) { DB.participants[DB.participants.indexOf(old)] = p; upd++; }
+    });
+    if (!DB.interviewer && j.db.interviewer) DB.interviewer = j.db.interviewer;
+    await saveNow(); $('defInterviewer').value = DB.interviewer || ''; renderList();
+    alert('Backup read: ' + add + ' added, ' + upd + ' updated (newer version kept).');
+  } catch (err) { alert('Could not read backup:\n' + err.message); }
+});
+
+// =====================================================================
+// 10. START
+// =====================================================================
+(async () => {
+  const d = await dbGet('db');
+  if (d && d.participants) { DB = d; DB.participants.forEach(fixShape); }
+  $('defInterviewer').value = DB.interviewer || '';
+  renderList();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+})();
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
